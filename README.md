@@ -87,8 +87,8 @@ sf.create_session("+9779841000001", return_url="https://app.example.com/verified
 
 The code is sent on that channel only and charged at its price; there is no
 fallback to another channel. On blended pricing, the default, `channel` is
-ignored, so leave it out. The values are `SMS`, `WHATSAPP`, `VIBER`, `RCS` and
-`SNA`, in either case, limited to the channels we have enabled.
+ignored, so leave it out. The values are `SMS`, `WHATSAPP`, `VIBER` and
+`RCS`, in either case, limited to the channels we have enabled.
 
 ## Errors
 

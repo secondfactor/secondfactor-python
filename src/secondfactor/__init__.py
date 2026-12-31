@@ -185,7 +185,7 @@ class SecondFactor:
         `code` only if you generate codes yourself; you then check it yourself
         too.
 
-        `channel` (`"SMS"`, `"WHATSAPP"`, `"VIBER"`, `"RCS"` or `"SNA"`) is for
+        `channel` (`"SMS"`, `"WHATSAPP"`, `"VIBER"` or `"RCS"`) is for
         an account on fine-grained pricing, which must name one: the code is
         sent on that channel only, at its price. On blended pricing it is
         ignored, so leave it out.
