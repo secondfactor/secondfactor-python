@@ -4,6 +4,15 @@ All notable changes to this package are recorded here. The project follows
 [Semantic Versioning](https://semver.org/); while the version is below 1.0.0, a
 minor release may change behaviour, and every such change is listed.
 
+## 0.4.0 — unreleased
+
+### Added
+
+- `send`, `create_session` and the deprecated `start` take an optional
+  `channel`, for accounts on fine-grained pricing, which must name the channel
+  each code is sent on. It is the last parameter of each method, so existing
+  calls keep their meaning.
+
 ## 0.3.0 — 2026-10-12
 
 ### Removed

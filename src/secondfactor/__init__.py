@@ -46,7 +46,7 @@ import urllib.request
 import warnings
 
 __all__ = ["SecondFactor", "SecondFactorError"]
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 DEFAULT_BASE_URL = "https://api.secondfactor.ai"
 USER_AGENT = f"secondfactor-python/{__version__}"
@@ -118,7 +118,7 @@ class SecondFactor:
 
     # ─────────────────────────── verification sessions ───────────────────────────
 
-    def create_session(self, to, return_url, client_reference_id=None, template_sid=None):
+    def create_session(self, to, return_url, client_reference_id=None, template_sid=None, channel=None):
         """Start verifying `to` (E.164, for example `+9779841000001`).
 
         `return_url` must be on an origin listed under Settings → Hosted
@@ -128,12 +128,16 @@ class SecondFactor:
         Store the returned `sid` against the user's pending sign-in; it is what
         you confirm with `verify_session` later. Creating a session is free;
         each code it sends is charged.
+
+        `channel` follows the same rules as in `send`, and every code of the
+        session is sent on that channel.
         """
         body = {
             "To": to,
             "ReturnUrl": return_url,
             "ClientReferenceId": client_reference_id,
             "TemplateSid": template_sid,
+            "Channel": channel,
         }
         return self._request("POST", self._service_path("VerificationSessions"), body)
 
@@ -172,7 +176,7 @@ class SecondFactor:
 
     # ───────────────────────────────── direct sends ─────────────────────────────────
 
-    def send(self, to, code=None, template_sid=None, idempotency_key=None):
+    def send(self, to, code=None, template_sid=None, idempotency_key=None, channel=None):
         """Send a code to `to` (E.164). Returns the verification; keep its `sid`.
 
         Sending again to the same number is a new verification, with a new
@@ -180,8 +184,13 @@ class SecondFactor:
         `idempotency_key`, new for each user action, to retry one safely. Pass
         `code` only if you generate codes yourself; you then check it yourself
         too.
+
+        `channel` (`"SMS"`, `"WHATSAPP"`, `"VIBER"` or `"RCS"`) is for
+        an account on fine-grained pricing, which must name one: the code is
+        sent on that channel only, at its price. On blended pricing it is
+        ignored, so leave it out.
         """
-        body = {"To": to, "Code": code, "TemplateSid": template_sid}
+        body = {"To": to, "Code": code, "TemplateSid": template_sid, "Channel": channel}
         headers = {"Idempotency-Key": idempotency_key} if idempotency_key else {}
         return self._request("POST", self._service_path("Verifications"), body, headers=headers)
 
@@ -207,10 +216,10 @@ class SecondFactor:
             raise
         return {**body, "verified": body.get("status") == "VERIFIED"}
 
-    def start(self, to, code=None, template_sid=None):
+    def start(self, to, code=None, template_sid=None, channel=None):
         """Deprecated: use `send`."""
         warnings.warn("start() is deprecated; use send().", DeprecationWarning, stacklevel=2)
-        return self.send(to, code=code, template_sid=template_sid)
+        return self.send(to, code=code, template_sid=template_sid, channel=channel)
 
     # ─────────────────────────────────── internals ───────────────────────────────────
 

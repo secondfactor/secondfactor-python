@@ -179,6 +179,32 @@ class SessionTest(StubTestCase):
             "ClientReferenceId": "signup-8812",
         })
 
+    def test_create_session_on_a_chosen_channel(self):
+        self.route("POST", "VerificationSessions", (201, {"sid": SESSION["sid"], "url": "https://verify/#vst_x"}))
+
+        self.sf.create_session("+9779841000001", "https://app.example.com/verified", channel="SMS")
+
+        self.assertEqual(self.last()["body"], {
+            "To": "+9779841000001",
+            "ReturnUrl": "https://app.example.com/verified",
+            "Channel": "SMS",
+        })
+
+    def test_create_session_positional_arguments_keep_their_meaning(self):
+        self.route("POST", "VerificationSessions", (201, {"sid": SESSION["sid"], "url": "https://verify/#vst_x"}))
+
+        self.sf.create_session(
+            "+9779841000001", "https://app.example.com/verified", "signup-8812", "TPL1", "WHATSAPP"
+        )
+
+        self.assertEqual(self.last()["body"], {
+            "To": "+9779841000001",
+            "ReturnUrl": "https://app.example.com/verified",
+            "ClientReferenceId": "signup-8812",
+            "TemplateSid": "TPL1",
+            "Channel": "WHATSAPP",
+        })
+
     def test_a_refused_create_raises_with_the_servers_code_and_message(self):
         self.route("POST", "VerificationSessions", envelope(400, "no_return_origin", "Add a return origin."))
 
@@ -250,6 +276,23 @@ class DirectSendTest(StubTestCase):
         self.assertTrue(result["verified"])
         self.assertEqual(self.last()["body"], {"VerificationSid": "VE1", "Code": "123456"})
 
+    def test_send_on_a_chosen_channel(self):
+        self.route("POST", "Verifications", (201, {"sid": "VE1"}))
+
+        self.sf.send("+9779841000001", channel="WHATSAPP")
+
+        self.assertEqual(self.last()["body"], {"To": "+9779841000001", "Channel": "WHATSAPP"})
+
+    def test_send_positional_arguments_keep_their_meaning(self):
+        self.route("POST", "Verifications", (201, {"sid": "VE1"}))
+
+        self.sf.send("+9779841000001", "123456", "TPL1", "click-1", "WHATSAPP")
+
+        self.assertEqual(self.last()["headers"]["Idempotency-Key"], "click-1")
+        self.assertEqual(self.last()["body"], {
+            "To": "+9779841000001", "Code": "123456", "TemplateSid": "TPL1", "Channel": "WHATSAPP",
+        })
+
     def test_a_wrong_code_is_an_answer_not_an_error(self):
         self.route("POST", "VerificationCheck", (422, {"sid": "VE1", "status": "PENDING", "attempts_remaining": 4}))
 
@@ -290,6 +333,18 @@ class DirectSendTest(StubTestCase):
             self.assertEqual(self.sf.start("+9779841000001")["sid"], "VE1")
 
         self.assertTrue(any(issubclass(w.category, DeprecationWarning) for w in caught))
+        self.assertEqual(self.last()["body"], {"To": "+9779841000001"})
+
+    def test_start_on_a_chosen_channel(self):
+        self.route("POST", "Verifications", (201, {"sid": "VE1"}))
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            self.sf.start("+9779841000001", "123456", "TPL1", "WHATSAPP")
+
+        self.assertEqual(self.last()["body"], {
+            "To": "+9779841000001", "Code": "123456", "TemplateSid": "TPL1", "Channel": "WHATSAPP",
+        })
 
 
 class FailureTest(StubTestCase):

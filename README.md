@@ -75,6 +75,21 @@ Sending again to the same number is a new verification with a new `sid` and is
 charged again. Pass a fresh `idempotency_key` per user action so a retried
 request is never charged twice.
 
+## Choosing the channel
+
+Only an account on fine-grained pricing chooses the channel, and it must name
+one on every direct send and every hosted session:
+
+```python
+sf.send("+9779841000001", channel="WHATSAPP")
+sf.create_session("+9779841000001", return_url="https://app.example.com/verified", channel="WHATSAPP")
+```
+
+The code is sent on that channel only and charged at its price; there is no
+fallback to another channel. On blended pricing, the default, `channel` is
+ignored, so leave it out. The values are `SMS`, `WHATSAPP`, `VIBER` and
+`RCS`, in either case, limited to the channels we have enabled.
+
 ## Errors
 
 Every refused request raises `SecondFactorError` with:
@@ -91,6 +106,9 @@ Every refused request raises `SecondFactorError` with:
 | `already_confirmed` | `verify_session` | Confirmed before; treat as a replay. |
 | `expired`, `locked`, `already_verified` | `check` | This verification can never succeed. Send a new code. |
 | `unroutable` | `send`, `create_session` | Not a valid E.164 number. |
+| `channel_required` | `send`, `create_session` | Your account is on fine-grained pricing and no `channel` was given. |
+| `unknown_channel` | `send`, `create_session` | `channel` is not one of the channels we have enabled. |
+| `channel_unavailable` | `send`, `create_session` | That channel cannot carry this send. The message says why. |
 | `rate_limited`, `burst` | `send` | Too many codes to this number. Try later. |
 | `insufficient_funds` | `send` | Top up your balance. |
 | `network_error` | any | secondfactor.ai could not be reached. |
